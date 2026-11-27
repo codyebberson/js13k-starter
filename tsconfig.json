@@ -6,6 +6,7 @@
     "moduleResolution": "bundler",
     "strict": true,
     "resolveJsonModule": true,
+    "allowJs": true,
     "isolatedModules": true,
     "esModuleInterop": true,
     "noEmit": true,

@@ -20,9 +20,8 @@ import {
 } from './entity';
 import { initKeys, KEY_A, KEY_D, KEY_LEFT, KEY_RIGHT, KEY_Z, keys, updateKeys } from './keys';
 import { initMouse, updateMouse } from './mouse';
-import { coinSound, hurtSound, jumpPadSound, jumpSound } from './sounds';
+import { playSound } from './audio';
 import { collisionDetectionEntityToTile, getTile, initTileMap } from './tilemap';
-import { zzfx } from './zzfx';
 
 const canvas = document.querySelector('#c') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
@@ -78,7 +77,7 @@ function handleInput(): void {
 
   if (keys[KEY_Z].downCount === 1 && player.grounded) {
     player.dy = -PLAYER_JUMP_POWER;
-    zzfx(...jumpSound);
+    playSound('Jump');
   }
 
   if (player.dx > PLAYER_MAX_SPEED) {
@@ -125,20 +124,20 @@ function collisionDetectionEntityToEntity(): void {
         if (entity === player && other.entityType === ENTITY_TYPE_COIN) {
           score += 100;
           other.health = 0;
-          zzfx(...coinSound);
+          playSound('Coin');
         }
         if (entity === player && other.entityType === ENTITY_TYPE_JUMPPAD) {
           player.y = Math.min(player.y, other.y - 8);
           player.dx = 0;
           player.dy = -PLAYER_JUMP_POWER * 2;
-          zzfx(...jumpPadSound);
+          playSound('Jump pad');
         }
         if (entity === player && other.entityType === ENTITY_TYPE_WALKING_ENEMY) {
           if (player.y + HALF_TILE_SIZE < other.y) {
             // If the player is at least half a tile above the enemy, kill the enemy
             other.health -= 100;
             player.dy = -PLAYER_JUMP_POWER;
-            zzfx(...jumpSound);
+            playSound('Jump');
           } else {
             // Otherwise hurt the player
             player.health -= 10;
@@ -150,7 +149,7 @@ function collisionDetectionEntityToEntity(): void {
             } else {
               player.x = other.x + TILE_SIZE + HALF_TILE_SIZE;
             }
-            zzfx(...hurtSound);
+            playSound('Hurt');
           }
         }
       }
