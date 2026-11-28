@@ -2,8 +2,8 @@
 
 /** [bpm, unitsPerBeat, tracks, reverb ([duration, decay]), musical length in seconds]. */
 export type Song = [number, number, unknown[], [number, number] | undefined, number];
-/** [parameters, initialState, generate, tail]. */
-export type Instrument = [number[], number[], (...args: any[]) => unknown, number];
+/** [generate, tail]. */
+export type Instrument = [(...args: any[]) => unknown, number];
 
 export declare const audioContext: AudioContext;
 export declare const instruments: Instrument[];

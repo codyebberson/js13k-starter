@@ -20,11 +20,11 @@
  *   note in the pattern.
  * Placements: flat [patternIndex, startDelta, ...]; startDelta is from the previous placement.
  *
- * Instrument: [parameters, initialState, generate, tail]. generate(p, s, t, f, g, v, r) returns
- * one sample: p = parameters, s = per-note state (a fresh copy of initialState), t = seconds
- * since note start, f = frequency in Hz, g = gate (held duration) in seconds, v = velocity,
- * r = sample rate. Returning undefined ends the note early. tail = seconds a note may sound
- * after its gate ends.
+ * Instrument: [generate, tail]. generate(t, f, g, v) returns one sample: t = seconds since note
+ * start, f = frequency in Hz, g = gate (held duration) in seconds, v = velocity. Returning
+ * undefined ends the note early. tail = seconds a note may sound after its gate ends.
+ * (These instruments need no parameters or state; an instrument that does takes
+ * [parameters, initialState, generate, tail] and generate(p, s, t, f, g, v, r): re-export.)
  */
 
 const random = Math.random;
@@ -148,58 +148,42 @@ const songs = [
 const instruments = [
   // Triangle Bass
   [
-    [],
-    [],
-    (p, s, t, f, g, v) => 0.35 * v * envelope(0.005, 0.15, 0.8, 0.06, g, t) * (4 * Math.abs(((f * t) % 1) - 0.5) - 1),
+    (t, f, g, v) => 0.35 * v * envelope(0.005, 0.15, 0.8, 0.06, g, t) * (4 * Math.abs(((f * t) % 1) - 0.5) - 1),
     0.06,
   ],
   // Square Lead
   [
-    [],
-    [],
-    (p, s, t, f, g, v) => 0.2 * v * envelope(0.005, 0.1, 0.7, 0.1, g, t) * ((f * t + ((f * 0.008702) / 34.56) * Math.sin(34.56 * t)) % 1 < 0.5 ? 1 : -1),
+    (t, f, g, v) => 0.2 * v * envelope(0.005, 0.1, 0.7, 0.1, g, t) * ((f * t + ((f * 0.008702) / 34.56) * Math.sin(34.56 * t)) % 1 < 0.5 ? 1 : -1),
     0.1,
   ],
   // Simple Kick
   [
-    [],
-    [],
-    (p, s, t, f, g, v) => 0.6 * v * envelope(0.001, 0.18, 0, 0.02, g, t) * (Math.sin(2 * Math.PI * ((f * (Math.exp(-10.4 * t) - 1)) / -10.4))),
+    (t, f, g, v) => 0.6 * v * envelope(0.001, 0.18, 0, 0.02, g, t) * (Math.sin(2 * Math.PI * ((f * (Math.exp(-10.4 * t) - 1)) / -10.4))),
     0.02,
   ],
   // Simple Hat
   [
-    [],
-    [],
-    (p, s, t, f, g, v) => 0.3 * v * envelope(0.001, 0.03, 0, 0.02, g, t) * (random() * 2 - 1),
+    (t, f, g, v) => 0.3 * v * envelope(0.001, 0.03, 0, 0.02, g, t) * (random() * 2 - 1),
     0.02,
   ],
   // SFX Coin
   [
-    [],
-    [],
-    (p, s, t, f, g, v) => 0.25 * v * envelope(0.002, 0.25, 0, 0.05, g, t) * ((f * t) % 1 < 0.5 ? 1 : -1),
+    (t, f, g, v) => 0.25 * v * envelope(0.002, 0.25, 0, 0.05, g, t) * ((f * t) % 1 < 0.5 ? 1 : -1),
     0.05,
   ],
   // SFX Jump
   [
-    [],
-    [],
-    (p, s, t, f, g, v) => 0.3 * v * envelope(0.003, 0.3, 0, 0.04, g, t) * (((f * (Math.exp(2.31 * t) - 1)) / 2.31) % 1 < 0.5 ? 1 : -1),
+    (t, f, g, v) => 0.3 * v * envelope(0.003, 0.3, 0, 0.04, g, t) * (((f * (Math.exp(2.31 * t) - 1)) / 2.31) % 1 < 0.5 ? 1 : -1),
     0.04,
   ],
   // SFX Power-up
   [
-    [],
-    [],
-    (p, s, t, f, g, v) => 0.4 * v * envelope(0.005, 0.5, 0, 0.05, g, t) * (4 * Math.abs((((f * (Math.exp(3.466 * t) - 1)) / 3.466) % 1) - 0.5) - 1),
+    (t, f, g, v) => 0.4 * v * envelope(0.005, 0.5, 0, 0.05, g, t) * (4 * Math.abs((((f * (Math.exp(3.466 * t) - 1)) / 3.466) % 1) - 0.5) - 1),
     0.05,
   ],
   // SFX Hurt
   [
-    [],
-    [],
-    (p, s, t, f, g, v) => 0.25 * v * envelope(0.002, 0.25, 0, 0.05, g, t) * (((f * (Math.exp(-3.466 * t) - 1)) / -3.466) % 1 < 0.3 ? 1 : -1),
+    (t, f, g, v) => 0.25 * v * envelope(0.002, 0.25, 0, 0.05, g, t) * (((f * (Math.exp(-3.466 * t) - 1)) / -3.466) % 1 < 0.3 ? 1 : -1),
     0.05,
   ],
 ];
@@ -233,7 +217,7 @@ const renderSong = (song, instruments) => {
 
   let duration = 0;
   forEachNote(tracks, (instrumentIndex, midi, start, length) => {
-    let tail = instruments[instrumentIndex][3];
+    let tail = instruments[instrumentIndex][1];
     duration = max(duration, (start + length) * secondsPerUnit + tail);
   });
 
@@ -242,15 +226,14 @@ const renderSong = (song, instruments) => {
   let right = buffer.getChannelData(1);
 
   forEachNote(tracks, (instrumentIndex, midi, start, length, velocity, volume) => {
-    let [parameters, initialState, generate, tail] = instruments[instrumentIndex];
+    let [generate, tail] = instruments[instrumentIndex];
     let startTime = start * secondsPerUnit;
     let gate = length * secondsPerUnit;
     let endSample = min(left.length, Math.ceil((startTime + gate + tail) * sampleRate));
-    let state = [...initialState];
     let frequency = 440 * 2 ** ((midi - 69) / 12);
     for (let i = Math.floor(startTime * sampleRate); i < endSample; i++) {
       let t = i / sampleRate - startTime;
-      let sample = generate(parameters, state, t, frequency, gate, velocity, sampleRate);
+      let sample = generate(t, frequency, gate, velocity);
       if (sample === undefined) {
         break;
       }
