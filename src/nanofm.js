@@ -2,14 +2,14 @@
  * Music exported from nano.fm. This file is a starting point: edit it to fit your game.
  *
  * Usage:
- *   let buffer = renderSong(songs["Music"], instruments);
+ *   let buffer = renderSong(songs[NANOFM_MUSIC], instruments);
  *   // Then, in a click or key handler (browsers keep audio suspended until a user gesture):
  *   audioContext.resume();
  *   let source = audioContext.createBufferSource();
  *   source.buffer = buffer;
  *   source.connect(audioContext.destination);
  *   source.start();
- * songs holds every song of the project by name ("Music", "Coin", "Jump", "Jump pad", "Hurt"): render
+ * songs holds every song of the project, indexed by constants (NANOFM_MUSIC, NANOFM_COIN, NANOFM_JUMP, NANOFM_JUMP_PAD, NANOFM_HURT): render
  * each once, at startup, and play its buffer whenever you need it (music, jingles, effects).
  * They share the instruments and this player, so each extra song costs only its data.
  *
@@ -48,8 +48,15 @@ const envelope = (attack, decay, sustain, release, gate, t, power = 2) => {
 
 const audioContext = new AudioContext();
 
-const songs = {
-  "Music": [130, 20, [
+const NANOFM_MUSIC = 0;
+const NANOFM_COIN = 1;
+const NANOFM_JUMP = 2;
+const NANOFM_JUMP_PAD = 3;
+const NANOFM_HURT = 4;
+
+const songs = [
+  // Music
+  [130, 20, [
     [
       0,
       [
@@ -86,8 +93,9 @@ const songs = {
       0,
       0.3981071705534972,
     ],
-  ]],
-  "Coin": [240, 4, [
+  ], , 7.38462],
+  // Coin
+  [240, 4, [
     [
       4,
       [
@@ -95,8 +103,9 @@ const songs = {
       ],
       [0,0],
     ],
-  ]],
-  "Jump": [240, 5, [
+  ], , 1],
+  // Jump
+  [240, 5, [
     [
       5,
       [
@@ -106,8 +115,9 @@ const songs = {
       0,
       0.7943282347242815,
     ],
-  ]],
-  "Jump pad": [240, 1, [
+  ], , 1],
+  // Jump pad
+  [240, 1, [
     [
       6,
       [
@@ -115,8 +125,9 @@ const songs = {
       ],
       [0,0],
     ],
-  ]],
-  "Hurt": [240, 2, [
+  ], , 1],
+  // Hurt
+  [240, 2, [
     [
       7,
       [
@@ -131,105 +142,64 @@ const songs = {
       ],
       [0,0],
     ],
-  ]],
-};
-
-/** Each song's musical length in seconds (to the end of its last bar): loop music on it. */
-const songLengths = {
-  "Music": 7.38462,
-  "Coin": 1,
-  "Jump": 1,
-  "Jump pad": 1,
-  "Hurt": 1,
-};
+  ], , 1],
+];
 
 const instruments = [
   // Triangle Bass
   [
     [],
     [],
-    function (p, s, t, f, g, v, r) {
-      let e = envelope(0.005, 0.15, 0.8, 0.06, g, t);
-      let h = f * t;
-      return 0.35 * v * e * (4 * Math.abs((h % 1) - 0.5) - 1);
-    },
+    (p, s, t, f, g, v) => 0.35 * v * envelope(0.005, 0.15, 0.8, 0.06, g, t) * (4 * Math.abs(((f * t) % 1) - 0.5) - 1),
     0.06,
   ],
   // Square Lead
   [
     [],
     [],
-    function (p, s, t, f, g, v, r) {
-      let e = envelope(0.005, 0.1, 0.7, 0.1, g, t);
-      let h = f * t;
-      h += ((f * 0.008702) / 34.56) * Math.sin(34.56 * t);
-      return 0.2 * v * e * (h % 1 < 0.5 ? 1 : -1);
-    },
+    (p, s, t, f, g, v) => 0.2 * v * envelope(0.005, 0.1, 0.7, 0.1, g, t) * ((f * t + ((f * 0.008702) / 34.56) * Math.sin(34.56 * t)) % 1 < 0.5 ? 1 : -1),
     0.1,
   ],
   // Simple Kick
   [
     [],
     [],
-    function (p, s, t, f, g, v, r) {
-      let e = envelope(0.001, 0.18, 0, 0.02, g, t);
-      let h = (f * (Math.exp(-10.4 * t) - 1)) / -10.4;
-      return 0.6 * v * e * (Math.sin(2 * Math.PI * h));
-    },
+    (p, s, t, f, g, v) => 0.6 * v * envelope(0.001, 0.18, 0, 0.02, g, t) * (Math.sin(2 * Math.PI * ((f * (Math.exp(-10.4 * t) - 1)) / -10.4))),
     0.02,
   ],
   // Simple Hat
   [
     [],
     [],
-    function (p, s, t, f, g, v, r) {
-      let e = envelope(0.001, 0.03, 0, 0.02, g, t);
-      return 0.3 * v * e * (random() * 2 - 1);
-    },
+    (p, s, t, f, g, v) => 0.3 * v * envelope(0.001, 0.03, 0, 0.02, g, t) * (random() * 2 - 1),
     0.02,
   ],
   // SFX Coin
   [
     [],
     [],
-    function (p, s, t, f, g, v, r) {
-      let e = envelope(0.002, 0.25, 0, 0.05, g, t);
-      let h = f * t;
-      return 0.25 * v * e * (h % 1 < 0.5 ? 1 : -1);
-    },
+    (p, s, t, f, g, v) => 0.25 * v * envelope(0.002, 0.25, 0, 0.05, g, t) * ((f * t) % 1 < 0.5 ? 1 : -1),
     0.05,
   ],
   // SFX Jump
   [
     [],
     [],
-    function (p, s, t, f, g, v, r) {
-      let e = envelope(0.003, 0.3, 0, 0.04, g, t);
-      let h = (f * (Math.exp(2.31 * t) - 1)) / 2.31;
-      return 0.3 * v * e * (h % 1 < 0.5 ? 1 : -1);
-    },
+    (p, s, t, f, g, v) => 0.3 * v * envelope(0.003, 0.3, 0, 0.04, g, t) * (((f * (Math.exp(2.31 * t) - 1)) / 2.31) % 1 < 0.5 ? 1 : -1),
     0.04,
   ],
   // SFX Power-up
   [
     [],
     [],
-    function (p, s, t, f, g, v, r) {
-      let e = envelope(0.005, 0.5, 0, 0.05, g, t);
-      let h = (f * (Math.exp(3.466 * t) - 1)) / 3.466;
-      return 0.4 * v * e * (4 * Math.abs((h % 1) - 0.5) - 1);
-    },
+    (p, s, t, f, g, v) => 0.4 * v * envelope(0.005, 0.5, 0, 0.05, g, t) * (4 * Math.abs((((f * (Math.exp(3.466 * t) - 1)) / 3.466) % 1) - 0.5) - 1),
     0.05,
   ],
   // SFX Hurt
   [
     [],
     [],
-    function (p, s, t, f, g, v, r) {
-      let e = envelope(0.002, 0.25, 0, 0.05, g, t);
-      let h = (f * (Math.exp(-3.466 * t) - 1)) / -3.466;
-      return 0.25 * v * e * (h % 1 < 0.3 ? 1 : -1);
-    },
+    (p, s, t, f, g, v) => 0.25 * v * envelope(0.002, 0.25, 0, 0.05, g, t) * (((f * (Math.exp(-3.466 * t) - 1)) / -3.466) % 1 < 0.3 ? 1 : -1),
     0.05,
   ],
 ];
@@ -292,4 +262,4 @@ const renderSong = (song, instruments) => {
   return buffer;
 };
 
-export { audioContext, instruments, renderSong, songLengths, songs };
+export { audioContext, instruments, renderSong, NANOFM_MUSIC, NANOFM_COIN, NANOFM_JUMP, NANOFM_JUMP_PAD, NANOFM_HURT, songs };
