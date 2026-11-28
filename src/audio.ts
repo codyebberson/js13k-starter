@@ -13,7 +13,7 @@ export function playSound(index: number, loop = false): void {
   if (loop) {
     // The buffer also holds the last notes' release: loop at the song's musical length.
     source.loop = true;
-    source.loopEnd = songs[index][4] as number;
+    source.loopEnd = songs[index][4];
   }
   source.connect(audioContext.destination);
   source.start();
